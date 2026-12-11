@@ -5,29 +5,56 @@ import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
 
-import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 
 public class MainActivity extends AppCompatActivity {
 
-    // Class-level variables so all listeners can access them
+    EditText input;
+    Button zero, one, two, three, four, five, six, seven, eight, nine;
+    Button add, sub, mul, div, equal, clear;
+
     double num1 = 0;
     double num2 = 0;
+    double result = 0;
     String operator = "";
     boolean isNewOp = true;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        EdgeToEdge.enable(this);
+        WindowCompat.enableEdgeToEdge(getWindow());
         setContentView(R.layout.activity_main);
+        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main), (v, insets) -> {
+            Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
+            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);
+            return insets;
+        });
 
-        EditText input = findViewById(R.id.input);
+        // Link XML views to Java
+        input = findViewById(R.id.input);
+        zero = findViewById(R.id.zero);
+        one = findViewById(R.id.one);
+        two = findViewById(R.id.two);
+        three = findViewById(R.id.three);
+        four = findViewById(R.id.four);
+        five = findViewById(R.id.five);
+        six = findViewById(R.id.six);
+        seven = findViewById(R.id.seven);
+        eight = findViewById(R.id.eight);
+        nine = findViewById(R.id.nine);
 
-        // 1. Define numberListener BEFORE attaching it
+        add = findViewById(R.id.add);
+        sub = findViewById(R.id.sub);
+        mul = findViewById(R.id.mul);
+        div = findViewById(R.id.div);
+        equal = findViewById(R.id.equal);
+        clear = findViewById(R.id.clear);
+
+        // Reusable Number Listener
         View.OnClickListener numberListener = v -> {
             if (isNewOp) {
                 input.setText("");
@@ -37,72 +64,73 @@ public class MainActivity extends AppCompatActivity {
             input.append(b.getText().toString());
         };
 
-        int[] numberIds = {R.id.zero, R.id.one, R.id.two, R.id.three, R.id.four,
-                R.id.five, R.id.six, R.id.seven, R.id.eight, R.id.nine};
-        for (int id : numberIds) {
-            findViewById(id).setOnClickListener(numberListener);
-        }
+        zero.setOnClickListener(numberListener);
+        one.setOnClickListener(numberListener);
+        two.setOnClickListener(numberListener);
+        three.setOnClickListener(numberListener);
+        four.setOnClickListener(numberListener);
+        five.setOnClickListener(numberListener);
+        six.setOnClickListener(numberListener);
+        seven.setOnClickListener(numberListener);
+        eight.setOnClickListener(numberListener);
+        nine.setOnClickListener(numberListener);
 
-        // 2. Define AND attach operatorListener
-        View.OnClickListener operatorListener = v -> {
-            String currentText = input.getText().toString();
-            if (!currentText.isEmpty()) {
-                num1 = Double.parseDouble(currentText);
-                Button b = (Button) v;
-                operator = b.getText().toString();
-                isNewOp = true;
-            }
-        };
+        // Operator Listeners
+        add.setOnClickListener(v -> setOperator("+"));
+        sub.setOnClickListener(v -> setOperator("-"));
+        mul.setOnClickListener(v -> setOperator("*"));
+        div.setOnClickListener(v -> setOperator("/"));
 
-        int[] operatorIds = {R.id.add, R.id.sub, R.id.mul, R.id.div};
-        for (int id : operatorIds) {
-            findViewById(id).setOnClickListener(operatorListener);
-        }
-
-        // 3. Equals button (=)
-        findViewById(R.id.equal).setOnClickListener(v -> {
-            String currentText = input.getText().toString();
-            if (!currentText.isEmpty() && !operator.isEmpty()) {
-                num2 = Double.parseDouble(currentText);
-                double result = 0;
-
-                switch (operator) {
-                    case "+": result = num1 + num2; break;
-                    case "-": result = num1 - num2; break;
-                    case "*": result = num1 * num2; break;
-                    case "/":
-                        if (num2 == 0) {
-                            input.setText("Error");
-                            isNewOp = true;
-                            return;
-                        }
-                        result = num1 / num2;
-                        break;
-                }
-
-                if (result == (long) result) {
-                    input.setText(String.valueOf((long) result));
-                } else {
-                    input.setText(String.valueOf(result));
-                }
-                operator = "";
-                isNewOp = true;
-            }
-        });
-
-        // 4. Clear button (C)
-        findViewById(R.id.clear).setOnClickListener(v -> {
+        // Clear ("ac") Listener
+        clear.setOnClickListener(v -> {
             input.setText("");
             num1 = 0;
             num2 = 0;
+            result = 0;
             operator = "";
             isNewOp = true;
         });
 
-        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main), (v, insets) -> {
-            Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
-            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);
-            return insets;
+        // Equals ("=") Listener
+        equal.setOnClickListener(v -> {
+            String text = input.getText().toString();
+            if (text.isEmpty() || operator.isEmpty()) return;
+
+            num2 = Double.parseDouble(text);
+
+            switch (operator) {
+                case "+":
+                    result = num1 + num2;
+                    break;
+                case "-":
+                    result = num1 - num2;
+                    break;
+                case "*":
+                    result = num1 * num2;
+                    break;
+                case "/":
+                    if (num2 == 0) {
+                        input.setText("Cannot divide by zero");
+                        isNewOp = true;
+                        operator = "";
+                        return;
+                    }
+                    result = num1 / num2;
+                    break;
+            }
+
+            input.setText(String.valueOf(result));
+            operator = "";
+            isNewOp = true;
         });
+    }
+
+    private void setOperator(String op) {
+        String text = input.getText().toString();
+        if (!text.isEmpty()) {
+            num1 = Double.parseDouble(text);
+            operator = op;
+            isNewOp = true;
+        }
     }
 }
